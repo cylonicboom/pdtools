@@ -18,6 +18,31 @@ It is recommended to set these variables in your shell's rc file (`~/.bashrc` fo
 
 ## Available Tools
 
+* [pd-addr](#pd-addr)
+* [pd-addrshort](#pd-addrshort)
+* [pd-cleanup](#pd-cleanup)
+* [pd-const](#pd-const)
+* [pd-convtext](#pd-convtext)
+* [pd-diff](#pd-diff)
+* [pd-diffcount](#pd-diffcount)
+* [pd-diffreload](#pd-diffreload)
+* [pd-dis](#pd-dis)
+* [pd-float](#pd-float)
+* [pd-funcat](#pd-funcat)
+* [pd-gfx](#pd-gfx)
+* [pd-mkunk](#pd-mkunk)
+* [pd-parsemap](#pd-parsemap)
+* [pd-rename](#pd-rename)
+* [pd-resolveconstant](#pd-resolveconstant)
+* [pd-savemap](#pd-savemap)
+* [pd-sound](#pd-sound)
+* [pd-stats](#pd-stats)
+* [pd-struct](#pd-struct)
+* [pd-text](#pd-text)
+* [pd-todo](#pd-todo)
+* [pd-watch](#pd-watch)
+* [pd-wtf](#pd-wtf)
+
 ### pd-addr
 
 Displays information about a memory address.
