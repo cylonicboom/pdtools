@@ -116,7 +116,7 @@ Example usage:
 
 This does the following:
 
-* Inspects the generated map file at build/$ROMID/pd.map to find the start and end address of the given function, as well as determine which segment it's in (boot, lib or game).
+* Inspects the generated map file at `build/$ROMID/pd.map` to find the start and end address of the given function, as well as determine which segment it's in (boot, lib or game).
 * Saves the name of the function being diffed to a file at `/tmp/pd-func`. This is used when running `pd-watch` (see description for that command further below).
 * Invokes `pd-dis` to disassemble the function in both the extracted binary and in the built binary. These are output to `/tmp/extracted.asm` and `/tmp/build.asm`.
 * Invokes an editor of your choice to do the comparison. Defaults to `meld`, but you can pass `diffuse` or `nvim` as a second argument to the command to use those instead.
@@ -187,7 +187,7 @@ The boot segment is not supported by this tool.
 
 ### pd-gfx
 
-Takes a block a Ghidra-decompiled GBI instructions and converts it to proper GBI macros. Assumes gfxdis is installed (it's a third party project) and is in your `$PATH`.
+Takes a block of Ghidra-decompiled GBI instructions and converts it to proper GBI macros. Assumes gfxdis is installed (it's a third party project) and is in your `$PATH`.
 
 For example, put this code in your clipboard:
 
@@ -322,7 +322,7 @@ A filename or folder can be passed to only search that path:
 
 Filters can be passed to further limit the functions returned:
 
-* `--aicmdchild`: Filters functions to those that are called from chraicommands.c.
+* `--aicmdchild`: Filters functions to those that are called from `chraicommands.c`.
 * `--attempted`: Filters functions to those where a decompilation has been attempted, based on comments above the function.
 * `--callbacks`: Filters functions to those which execute callbacks, such as functions which invoke menu handlers.
 * `--custom`: Used for temporary filters, where I write the logic into the handler then run it.
@@ -330,7 +330,7 @@ Filters can be passed to further limit the functions returned:
 * `--ifs`: Filters functions to those which contain branch statements.
 * `--jals`: Filters functions to those which call other functions.
 * `--loops`: Filters functions to those which contain loops.
-* `--rodata`: Filters functions to those which work with rotdata.
+* `--rodata`: Filters functions to those which work with rodata.
 * `--render`: Filters functions to those which are likely starting a display list.
 * `--switches`: Filters functions to those which contain switches.
 * `--knownargs`: Filters functions to those which contain known arguments.
@@ -349,7 +349,7 @@ There are a few pieces to this, including patching Meld to make it behave as des
 3. Make changes to the function source and save the file.
 4. `pd-watch` will build the appropriate segment, then execute `pd-diffreload` which disassembles the segment and replaces the build file which Meld is showing.
 5. Meld automatically detects this change and will prompts you to reload the file, unless the patch is applied in which case it reloads it without prompting.
-6. After reloading, Meld scrolls back to the top, unless the second patch is applied which makes it keep its scroll position.
+6. After reloading, Meld scrolls back to the top, unless the patch is applied which makes it keep its scroll position.
 
 To patch Meld, you'll want to run something similar to the following:
 
@@ -357,9 +357,9 @@ To patch Meld, you'll want to run something similar to the following:
 
 Adjust the directory as needed, and you may also need to adjust the patch file if the Meld project makes conflicting changes.
 
-Whenever Meld is updated you'll likely need to reapply the patches.
+Whenever Meld is updated you'll likely need to reapply the patch.
 
-Note that if you use pd-rename while running pd-watch, the file gets replaced with a new file which causes the watch to stop detecting changes. In this case you can just cancel the watch and restart it.
+Note that if you use `pd-rename` while running `pd-watch`, the file gets replaced with a new file which causes the watch to stop detecting changes. In this case you can just cancel the watch and restart it.
 
 Also note that when you open Meld, the size of the extracted function is assumed to be the same size as your built function, and then the extracted (left) pane is not reloaded for the duration of the session. This means if your function changes size as you're making it match then you might find some misalignment/scrolling issues towards the bottom of the diffs. This is easily resolved; just close and reopen Meld once you have your function at the correct size.
 
