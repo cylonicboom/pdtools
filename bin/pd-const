@@ -1,0 +1,3 @@
+#!/bin/bash
+
+grep "define ${1^^}_" $PD/src/include/constants.h
