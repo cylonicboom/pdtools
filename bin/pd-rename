@@ -5,4 +5,4 @@ if [ -z "$2" ]; then
 	exit 1
 fi
 
-sed -i "s%\<$1\>%$2%g" $(ag -wl "$1" "$PD/src/" "$PDTOOLS/tmp/*.json")
+sed -i "s%\<$1\>%$2%g" $(ag -wl "$1" "$PD/src/" "$PDTOOLS"/tmp/*.json)
