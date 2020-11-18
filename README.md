@@ -348,7 +348,7 @@ There are a few pieces to this, including patching Meld to make it behave as des
 2. In a second terminal, run `pd-watch src/game/whatever.c` where whatever.c is the file containing the function you're decompiling.
 3. Make changes to the function source and save the file.
 4. `pd-watch` will build the appropriate segment, then execute `pd-diffreload` which disassembles the segment and replaces the build file which Meld is showing.
-5. Meld automatically detects this change and will prompts you to reload the file, unless the patch is applied in which case it reloads it without prompting.
+5. Meld automatically detects this change and prompts you to reload the file, unless the patch is applied in which case it reloads it without prompting.
 6. After reloading, Meld scrolls back to the top, unless the patch is applied which makes it keep its scroll position.
 
 To patch Meld, you'll want to run something similar to the following:
