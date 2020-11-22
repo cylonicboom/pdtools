@@ -68,6 +68,7 @@ $app->addFilter('knownargs', function($asm, $funcname, $filename) {
 	$filename = str_replace('src/', 'src/include/', $filename);
 	$filename = str_replace('.c', '.h', $filename);
 	$header = file_get_contents($filename);
+	$header = str_replace('*', '', $header);
 
 	return strpos($header, " $funcname(") !== false
 		&& strpos($header, " $funcname(void)") === false;
