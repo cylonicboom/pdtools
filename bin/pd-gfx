@@ -30,7 +30,7 @@ sort($lines);
 $code = implode("\n", $lines);
 
 preg_match_all('/= (.*?);/', $code, $matches);
-$cmd = 'gfxdis.f3d -g gdl -d ';
+$cmd = 'gfxdis.f3d -g gdl -x -d ';
 
 foreach ($matches[1] as $value) {
 	if (strpos($value, '0x') !== false) {
