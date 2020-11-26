@@ -68,10 +68,13 @@ $app->addFilter('knownargs', function($asm, $funcname, $filename) {
 	$filename = str_replace('src/', 'src/include/', $filename);
 	$filename = str_replace('.c', '.h', $filename);
 	$header = file_get_contents($filename);
-	$header = str_replace('*', '', $header);
 
-	return strpos($header, " $funcname(") !== false
-		&& strpos($header, " $funcname(void)") === false;
+	// If function is not defined in this header
+	if (strpos($header, " $funcname(") === false && strpos($header, " *$funcname(") === false) {
+		return false;
+	}
+
+	return strpos($header, "u32 $funcname(void)") === false;
 });
 
 $app->addFilter('structargs', function($asm, $funcname, $filename) {
