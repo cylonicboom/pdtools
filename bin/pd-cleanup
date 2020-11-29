@@ -45,4 +45,23 @@ $code = preg_replace_callback('/ << ([0-9a-fx]+)\) >= 0/', function($match) {
 	return sprintf(' & 0x%08x) == 0', $mask);
 }, $code);
 
+$code = str_replace('func_0x', 'func', $code);
+
+$PDTOOLS = $_ENV['PDTOOLS'];
+$ROMID = $_ENV['ROMID'] ?? 'ntsc-final';
+$map = json_decode(file_get_contents("$PDTOOLS/tmp/$ROMID.json"));
+
+// Replace unnamed functions with proper names
+$code = preg_replace_callback('/func([0-9a-f]{8})/', function($match) {
+	global $map;
+	$key = '7' . substr($match[1], 1);
+	return $map->functions->{$key} ?? $match[0];
+}, $code);
+
+// Replace unnamed variables with proper names
+$code = preg_replace_callback('/var([0-9a-f]{8})/', function($match) {
+	global $map;
+	return $map->variables->{$match[1]} ?? $match[0];
+}, $code);
+
 echo $code;
