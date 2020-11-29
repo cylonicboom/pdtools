@@ -21,8 +21,9 @@ $code = preg_replace('/^\s+/m', '', $code);
 $code = preg_replace('/\*(\S+)/', '$1[0]', $code);
 
 // Make all indexes hex
-$code = preg_replace_callback('/\[(\d+)\]/', function($match) {
-	return sprintf('[0x%02x]', $match[1]);
+$code = preg_replace_callback('/\[(.+?)\]/', function($match) {
+	$value = strpos($match[1], '0x') === 0 ? hexdec($match[1]) : intval($match[1]);
+	return sprintf('[0x%02x]', $value);
 }, $code);
 
 $lines = explode("\n", $code);
