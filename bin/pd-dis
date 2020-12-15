@@ -220,7 +220,13 @@ function grep_branches($asm)
 		return strpos($line, ':  b') !== false;
 	});
 
-	return implode("\n", $lines);
+	$lines = implode("\n", $lines);
+
+	$lines = preg_replace('/^(\S+\s+\S+).*$/m', '$1', $lines);
+
+	$lines = preg_replace('/l$/m', '', $lines);
+
+	return $lines;
 }
 
 function grep_jals($asm)
