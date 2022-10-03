@@ -1,8 +1,10 @@
-#!/usr/bin/php
+#!/usr/bin/env php
 <?php
 
-$pd = $_ENV['PD'];
-$romid = $_ENV['ROMID'] ?? 'ntsc-final';
+// $pd = $_ENV['PD'];
+$pd = getenv('PD');
+//$romid = $_ENV['ROMID'] ?? 'ntsc-final';
+$romid = getenv('ROMID') ?? 'ntsc-final';
 
 if ($argv[1][0] == '-') {
 	$addr = hexdec($argv[1]) * -1;
