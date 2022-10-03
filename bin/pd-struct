@@ -1,7 +1,7 @@
-#!/usr/bin/php
+#!/usr/bin/env php
 <?php
 
-$PD = $_ENV['PD'];
+$PD = getenv('PD');
 
 if ($argv[1] == 'gvars' || $argv[1] == 'g_vars') {
 	$filename = 'gvars/gvars.h';
