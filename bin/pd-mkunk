@@ -1,4 +1,4 @@
-#!/usr/bin/php
+#!/usr/bin/env php
 <?php
 
 $start = substr($argv[1], 0, 2) == '0x' ? hexdec($argv[1]) : $argv[1];

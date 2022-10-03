@@ -1,4 +1,4 @@
-#!/usr/bin/php
+#!/usr/bin/env php
 <?php
 
 // pd-dis <file> <start> <stop> <vma> <map>

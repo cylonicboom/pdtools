@@ -1,8 +1,10 @@
-#!/usr/bin/php
+#!/usr/bin/env php
 <?php
 
-$PD = $_ENV['PD'];
-$ROMID = $_ENV['ROMID'] ?? 'ntsc-final';
+// $PD = $_ENV['PD'];
+$PD = getenv('PD')
+// $ROMID = $_ENV['ROMID'] ?? 'ntsc-final';
+$ROMID = _getenv('ROMID') ?? 'ntsc-final';
 
 $map = parsemap();
 

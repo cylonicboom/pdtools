@@ -1,10 +1,12 @@
-#!/usr/bin/php
+#!/usr/bin/env php
 <?php
 
 $file = $argv[1];
 $offset = hexdec($argv[2]);
-$ROMID = $_ENV['ROMID'] ?? 'ntsc-final';
-$PD = $_ENV['PD'];
+// $ROMID = $_ENV['ROMID'] ?? 'ntsc-final';
+$ROMID = getenv('ROMID') ?? 'ntsc-final';
+// $PD = $_ENV['PD'];
+$PD = getenv('PD');
 
 if ($file == 'game') {
 	$offset |= 0x7f000000;

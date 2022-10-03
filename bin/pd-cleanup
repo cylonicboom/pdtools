@@ -1,4 +1,4 @@
-#!/usr/bin/php
+#!/usr/bin/env php
 <?php
 
 $code = file_get_contents('php://stdin');
@@ -47,8 +47,10 @@ $code = preg_replace_callback('/ << ([0-9a-fx]+)\) >= 0/', function($match) {
 
 $code = str_replace('func_0x', 'func', $code);
 
-$PDTOOLS = $_ENV['PDTOOLS'];
-$ROMID = $_ENV['ROMID'] ?? 'ntsc-final';
+$PDTOOLS = getenv('PDTOOLS');
+// $PDTOOLS = $_ENV['PDTOOLS'];
+$ROMID = getenv('ROMID') ?? 'ntsc-final';
+// $ROMID = $_ENV['ROMID'] ?? 'ntsc-final';
 $map = json_decode(file_get_contents("$PDTOOLS/tmp/$ROMID.json"));
 
 // Replace unnamed functions with proper names

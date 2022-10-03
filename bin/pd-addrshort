@@ -1,7 +1,7 @@
-#!/usr/bin/php
+#!/usr/bin/env php
 <?php
 
-$pd = $_ENV['PD'];
+$pd = getenv('PD');
 
 if ($argv[1][0] == '-') {
 	$addr = hexdec($argv[1]) * -1;

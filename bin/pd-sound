@@ -1,9 +1,12 @@
-#!/usr/bin/php
+#!/usr/bin/env php
 <?php
 
-$PD = $_ENV['PD'];
-$PDTOOLS = $_ENV['PDTOOLS'];
-$ROMID = $_ENV['ROMID'] ?? 'ntsc-final';
+// $PD = $_ENV['PD'];
+$PD = getenv('PD');
+// $PDTOOLS = $_ENV['PDTOOLS'];
+$PDTOOLS = getenv('PDTOOLS');
+// $ROMID = $_ENV['ROMID'] ?? 'ntsc-final';
+$ROMID = getenv('ROMID') ?? 'ntsc-final';
 
 $id = hexdec($argv[1]);
 
