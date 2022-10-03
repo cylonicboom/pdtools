@@ -4,7 +4,11 @@
 // $pd = $_ENV['PD'];
 $pd = getenv('PD');
 //$romid = $_ENV['ROMID'] ?? 'ntsc-final';
-$romid = getenv('ROMID') ?? 'ntsc-final';
+$romid = getenv('ROMID');
+
+if ($romid == "") {
+	$romid = 'ntsc-final';
+}
 
 if ($argv[1][0] == '-') {
 	$addr = hexdec($argv[1]) * -1;
