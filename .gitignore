@@ -1,0 +1,25 @@
+# excluded working checkout (see README)
+/basedir/
+
+# macOS
+.DS_Store
+._*
+
+# ROM / distribution binaries (not ours to redistribute)
+*.z64
+*.pak
+*.eeprom
+
+# build outputs
+**/build/
+**/*.o
+**/*.a
+**/*.arm64
+**/*.x86_64
+**/CMakeCache.txt
+**/CMakeFiles/
+
+# python
+**/__pycache__/
+**/*.pyc
+**/*.egg-info/
