@@ -1,0 +1,51 @@
+modname "AIO Characters"
+modversion "1.0.0"
+
+# AIO-derived character trio: Brosnan, Moore, Natalya Elf
+# Models and textures sourced from AIO March 2026 mod_gex
+# Config blocks copied exactly from original mod_gex backup
+
+#
+# ============================================================
+# HEADS
+# ============================================================
+#
+
+HeadsAndBodies {
+    name "head_brosnan"
+    filenum "CheadbrosnanZ"
+    type 6
+    ismale 1
+    hasownhead 1
+    height 13
+    scale 1.0
+}
+
+HeadsAndBodies {
+    name "head_moore"
+    filenum "CheadmooreZ"
+    type 6
+    ismale 1
+    hasownhead 1
+    height 13
+    scale 1.0
+}
+
+#
+# ============================================================
+# BODIES
+# ============================================================
+#
+
+HeadsAndBodies {
+    name "body_natalya_elf"
+    filenum "Cnatalya_elfZ"
+    handfilenum "Ghand_jofrockZ"
+    type 7
+    ismale 0
+    height 155
+    scale 0.95
+    animscale 1.0
+    bodyslotnum 1
+    bodyheadnum 1000
+}
