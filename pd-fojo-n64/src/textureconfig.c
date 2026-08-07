@@ -1,0 +1,325 @@
+#include <ultra64.h>
+#include "data.h"
+#include "textureconfig.h"
+#include "types.h"
+#include "textures.h"
+
+Gfx g_TcGdl1[] = {
+	gsDPPipeSync(),
+	gsDPSetCycleType(G_CYC_1CYCLE),
+	gsDPSetRenderMode(G_RM_ZB_CLD_SURF, G_RM_ZB_CLD_SURF2),
+	gsDPSetTextureLOD(G_TL_TILE),
+	gsDPSetCombineMode(G_CC_MODULATEIA, G_CC_MODULATEIA),
+	gsSPTexture(0xffff, 0xffff, 0, G_TX_RENDERTILE, G_ON),
+	gsDPSetTextureLUT(G_TT_NONE),
+	gsDPSetTextureImage(G_IM_FMT_IA, G_IM_SIZ_16b, 1, 0xabcd0000 | TEXTURE_002A),
+	gsDPLoadSync(),
+	gsDPLoadBlock(G_TX_LOADTILE, 0, 0, 1567, 0),
+	gsDPSetTile(G_IM_FMT_IA, G_IM_SIZ_8b, 7, 0x0000, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, 6, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, 6, G_TX_NOLOD),
+	gsDPSetTileSize(G_TX_RENDERTILE, 0, 0, 0x00dc, 0x00dc),
+	gsDPPipeSync(),
+	gsSPEndDisplayList(),
+};
+
+Gfx g_TcGdl2[] = {
+	gsDPPipeSync(),
+	gsDPSetCycleType(G_CYC_2CYCLE),
+	gsDPSetRenderMode(G_RM_PASS, G_RM_ZB_CLD_SURF2),
+	gsDPSetTextureLOD(G_TL_TILE),
+	gsDPSetCombineMode(G_CC_INTERFERENCE, G_CC_MODULATEIA2),
+	gsSPTexture(0xffff, 0xffff, 0, G_TX_RENDERTILE, G_ON),
+	gsDPSetTextureLUT(G_TT_NONE),
+	gsDPSetTile(G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0x0188, 5, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD),
+	gsDPSetTile(G_IM_FMT_IA, G_IM_SIZ_8b, 7, 0x0000, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP, 6, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, 6, G_TX_NOLOD),
+	gsDPSetTileSize(G_TX_RENDERTILE, 0, 0, 0x00dc, 0x00dc),
+	gsDPSetTile(G_IM_FMT_RGBA, G_IM_SIZ_16b, 4, 0x0188, 1, 0, G_TX_NOMIRROR | G_TX_CLAMP, 4, 2, G_TX_NOMIRROR | G_TX_CLAMP, 4, 2),
+	gsDPSetTileSize(1, 0, 0, 0x00dc, 0x00dc),
+	gsSPEndDisplayList(),
+};
+
+Gfx g_TcGdl3[] = {
+	gsDPPipeSync(),
+	gsDPSetCycleType(G_CYC_1CYCLE),
+	gsDPSetRenderMode(G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2),
+	gsDPSetTextureLOD(G_TL_TILE),
+	gsDPSetCombineMode(G_CC_MODULATEIA, G_CC_MODULATEIA),
+	gsSPTexture(0xffff, 0xffff, 0, G_TX_RENDERTILE, G_ON),
+	gsDPSetTextureImage(G_IM_FMT_IA, G_IM_SIZ_16b, 1, 0xabcd0000 | TEXTURE_0002),
+	gsDPLoadSync(),
+	gsDPLoadBlock(G_TX_LOADTILE, 0, 0, 511, 0),
+	gsDPPipeSync(),
+	gsDPSetTile(G_IM_FMT_IA, G_IM_SIZ_8b, 4, 0x0000, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, 5, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, 5, G_TX_NOLOD),
+	gsDPSetTileSize(G_TX_RENDERTILE, 0, 0, 0x007c, 0x007c),
+	gsDPSetTextureLUT(G_TT_NONE),
+	gsSPEndDisplayList(),
+};
+
+struct texturepair g_TcExplosionTexturePairs[] = {
+	{ TEXTURE_001E, TEXTURE_001F },
+	{ TEXTURE_0020, TEXTURE_0021 },
+	{ TEXTURE_0022, TEXTURE_0023 },
+	{ TEXTURE_0024, TEXTURE_0025 },
+	{ TEXTURE_0026, TEXTURE_0027 },
+	{ TEXTURE_0028, TEXTURE_0029 },
+	{ TEXTURE_002A, TEXTURE_002B },
+	{ TEXTURE_002C, TEXTURE_002D },
+	{ TEXTURE_002E, TEXTURE_002F },
+	{ TEXTURE_0030, TEXTURE_0031 },
+	{ TEXTURE_0032, TEXTURE_0033 },
+	{ TEXTURE_0034, TEXTURE_0035 },
+	{ TEXTURE_0036, TEXTURE_0037 },
+	{ TEXTURE_0038, TEXTURE_0039 },
+	{ TEXTURE_003A, TEXTURE_003B },
+};
+
+struct textureconfig g_TcWallhitConfigs[] = {
+	/* 0*/ { TEXTURE_0003, 48,  48,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/* 1*/ { TEXTURE_0C27, 64,  64,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/* 2*/ { TEXTURE_0DA5, 64,  48,  5, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/* 3*/ { TEXTURE_0003, 48,  48,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/* 4*/ { TEXTURE_0003, 48,  48,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/* 5*/ { TEXTURE_0003, 48,  48,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/* 6*/ { TEXTURE_0004, 32,  32,  5, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/* 7*/ { TEXTURE_0005, 54,  54,  3, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/* 8*/ { TEXTURE_0C28, 64,  64,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/* 9*/ { TEXTURE_0854, 48,  48,  5, G_IM_FMT_IA,   G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*10*/ { TEXTURE_0855, 48,  48,  5, G_IM_FMT_IA,   G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*11*/ { TEXTURE_0856, 48,  48,  5, G_IM_FMT_IA,   G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*12*/ { TEXTURE_08F0, 24,  24,  5, G_IM_FMT_IA,   G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*13*/ { TEXTURE_0B53, 64,  64,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/*14*/ { TEXTURE_0B53, 64,  64,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/*15*/ { TEXTURE_0B53, 64,  64,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/*16*/ { TEXTURE_0D74, 32,  24,  5, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*17*/ { TEXTURE_0D72, 32,  24,  5, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_CLAMP,  G_TX_CLAMP  },
+};
+
+struct textureconfig g_TcBeamConfigs[] = {
+	/*0*/ { TEXTURE_0006, 16,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_WRAP,   G_TX_WRAP   },
+	/*1*/ { TEXTURE_0007, 16,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_WRAP,   G_TX_WRAP   },
+	/*2*/ { TEXTURE_0008, 16,  32,  1, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_WRAP,   G_TX_WRAP   },
+	/*3*/ { TEXTURE_0859, 16,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_WRAP,   G_TX_WRAP   },
+	/*4*/ { TEXTURE_085A, 16,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_WRAP,   G_TX_WRAP   },
+};
+
+struct textureconfig g_TcLaserConfigs[] = {
+	/*0*/ { TEXTURE_0009, 16,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_WRAP,   G_TX_WRAP   },
+};
+
+struct textureconfig g_TcGroup03Configs[] = {
+	/*0*/ { TEXTURE_000A, 32,  32,  0, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_WRAP,   G_TX_WRAP   },
+};
+
+struct textureconfig g_TcGeCrosshairConfigs[] = {
+	/*0*/ { TEXTURE_000B, 32,  32,  0, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_WRAP,   G_TX_WRAP   },
+};
+
+struct textureconfig g_TcRedLineConfigs[] = {
+	/*0*/ { TEXTURE_0C31, 32,  32,  0, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_WRAP,   G_TX_WRAP   },
+};
+
+struct textureconfig g_TcShadowConfigs[] = {
+	/*0*/ { TEXTURE_000C, 32,  32,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+};
+
+struct textureconfig g_TcShieldConfigs[] = {
+	/*0*/ { TEXTURE_000D, 32,  32,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+};
+
+struct textureconfig g_TcShardConfigs[] = {
+	/*0*/ { TEXTURE_0C32, 32,  1,   5, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*1*/ { TEXTURE_000E, 54,  54,  3, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+};
+
+struct textureconfig g_TcScreenConfigs[] = {
+	/* 0*/ { TEXTURE_000F, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/* 1*/ { TEXTURE_0C33, 128, 16,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/* 2*/ { TEXTURE_0C34, 128, 16,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/* 3*/ { TEXTURE_0C35, 128, 16,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/* 4*/ { TEXTURE_0C36, 128, 16,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/* 5*/ { TEXTURE_0C37, 128, 16,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/* 6*/ { TEXTURE_0C38, 128, 16,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/* 7*/ { TEXTURE_0C39, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/* 8*/ { TEXTURE_0C3A, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/* 9*/ { TEXTURE_0C3B, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*10*/ { TEXTURE_0010, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*11*/ { TEXTURE_0C3C, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*12*/ { TEXTURE_0C3D, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*13*/ { TEXTURE_0C3E, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*14*/ { TEXTURE_0C3F, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*15*/ { TEXTURE_0C40, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*16*/ { TEXTURE_0C41, 16,  16,  5, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*17*/ { TEXTURE_0C42, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*18*/ { TEXTURE_0C43, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*19*/ { TEXTURE_0C45, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*20*/ { TEXTURE_0C46, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*21*/ { TEXTURE_0C47, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*22*/ { TEXTURE_0C48, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*23*/ { TEXTURE_0C49, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*24*/ { TEXTURE_0C4A, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*25*/ { TEXTURE_0C4B, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*26*/ { TEXTURE_0C4C, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*27*/ { TEXTURE_0C4D, 64,  64,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*28*/ { TEXTURE_0C4E, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*29*/ { TEXTURE_0011, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*30*/ { TEXTURE_0012, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*31*/ { TEXTURE_0C4F, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*32*/ { TEXTURE_0C50, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*33*/ { TEXTURE_0C51, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*34*/ { TEXTURE_0C52, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*35*/ { TEXTURE_0C53, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*36*/ { TEXTURE_0C54, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*37*/ { TEXTURE_0C55, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*38*/ { TEXTURE_0C56, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*39*/ { TEXTURE_0C57, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*40*/ { TEXTURE_0C58, 32,  32,  5, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*41*/ { TEXTURE_0C59, 32,  32,  5, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*42*/ { TEXTURE_0C5A, 32,  32,  5, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*43*/ { TEXTURE_0C5B, 32,  32,  5, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*44*/ { TEXTURE_0C5C, 128, 48,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_CLAMP  },
+	/*45*/ { TEXTURE_0C5D, 16,  16,  5, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*46*/ { TEXTURE_0C5E, 16,  16,  5, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*47*/ { TEXTURE_0C5F, 16,  16,  5, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*48*/ { TEXTURE_0C60, 54,  54,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/*49*/ { TEXTURE_0C61, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*50*/ { TEXTURE_0C62, 32,  32,  5, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*51*/ { TEXTURE_0C63, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*52*/ { TEXTURE_0C64, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*53*/ { TEXTURE_0C65, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*54*/ { TEXTURE_0C66, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*55*/ { TEXTURE_0C67, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*56*/ { TEXTURE_0C68, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*57*/ { TEXTURE_0C69, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*58*/ { TEXTURE_0C6C, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*59*/ { TEXTURE_0C6D, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*60*/ { TEXTURE_0C6A, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*61*/ { TEXTURE_0C6B, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*62*/ { TEXTURE_0C6E, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*63*/ { TEXTURE_0C6F, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*64*/ { TEXTURE_0C70, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*65*/ { TEXTURE_0C71, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*66*/ { TEXTURE_0C72, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*67*/ { TEXTURE_0C73, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*68*/ { TEXTURE_0C74, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*69*/ { TEXTURE_0C75, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*70*/ { TEXTURE_0C76, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*71*/ { TEXTURE_0C77, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*72*/ { TEXTURE_0C78, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*73*/ { TEXTURE_0C79, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*74*/ { TEXTURE_0C7A, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*75*/ { TEXTURE_0C7B, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*76*/ { TEXTURE_0C7C, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*77*/ { TEXTURE_0C7D, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*78*/ { TEXTURE_0C7E, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*79*/ { TEXTURE_0C7F, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*80*/ { TEXTURE_0C80, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*81*/ { TEXTURE_0C81, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*82*/ { TEXTURE_0C82, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*83*/ { TEXTURE_0C83, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*84*/ { TEXTURE_0C84, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*85*/ { TEXTURE_0C85, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*86*/ { TEXTURE_0C86, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*87*/ { TEXTURE_0C87, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*88*/ { TEXTURE_0C88, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*89*/ { TEXTURE_0C89, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*90*/ { TEXTURE_0C8A, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*91*/ { TEXTURE_0C8B, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*92*/ { TEXTURE_0C8C, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*93*/ { TEXTURE_0C8D, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*94*/ { TEXTURE_0C8E, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*95*/ { TEXTURE_0C8F, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+};
+
+struct textureconfig g_TcSkyWaterConfigs[] = {
+	/*0*/ { TEXTURE_0013, 64,  64,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*1*/ { TEXTURE_0C90, 64,  64,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*2*/ { TEXTURE_0014, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+};
+
+struct textureconfig g_TcGroup11Configs[] = {
+	/*0*/ { TEXTURE_0001, 32,  28,  0, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_WRAP,   G_TX_CLAMP  },
+	/*1*/ { TEXTURE_0001, 32,  28,  0, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_WRAP,   G_TX_CLAMP  },
+	/*2*/ { TEXTURE_0001, 122, 18,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/*3*/ { TEXTURE_0001, 15,  15,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/*4*/ { TEXTURE_0001, 20,  20,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/*5*/ { TEXTURE_0C91, 16,  16,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+};
+
+struct textureconfig g_TcLightGlareConfigs[] = {
+	/*0*/ { TEXTURE_0C92, 64,  64,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*1*/ { TEXTURE_0015, 64,  64,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*2*/ { TEXTURE_0016, 64,  64,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_MIRROR, G_TX_MIRROR },
+	/*3*/ { TEXTURE_0C93, 16,  16,  0, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_MIRROR, G_TX_MIRROR },
+	/*4*/ { TEXTURE_0C94, 32,  128, 0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_MIRROR, G_TX_WRAP   },
+	/*5*/ { TEXTURE_0017, 16,  16,  0, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_MIRROR, G_TX_MIRROR },
+	/*6*/ { TEXTURE_0018, 64,  64,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_MIRROR, G_TX_MIRROR },
+	/*7*/ { TEXTURE_0C95, 32,  32,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_MIRROR, G_TX_MIRROR },
+	/*8*/ { TEXTURE_0019, 64,  64,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_MIRROR, G_TX_MIRROR },
+	/*9*/ { TEXTURE_0C96, 64,  64,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_MIRROR, G_TX_MIRROR },
+};
+
+struct textureconfig g_TcSparkConfigs[] = {
+	/*0*/ { TEXTURE_001A, 8,   16,  5, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+};
+
+struct textureconfig g_TcGeneralConfigs[] = {
+	/* 0*/ { TEXTURE_001B, 16,  16,  3, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/* 1*/ { TEXTURE_0001, 1,   1,   0, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_WRAP,   G_TX_WRAP   },
+	/* 2*/ { TEXTURE_0C97, 16,  16,  3, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/* 3*/ { TEXTURE_001C, 2,   8,   1, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/* 4*/ { TEXTURE_001D, 8,   8,   1, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_MIRROR, G_TX_MIRROR },
+	/* 5*/ { TEXTURE_001C, 2,   8,   1, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/* 6*/ { TEXTURE_01E5, 64,  64,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/* 7*/ { TEXTURE_0C98, 8,   8,   0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/* 8*/ { TEXTURE_0C99, 2,   16,  1, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_WRAP,   G_TX_WRAP   },
+	/* 9*/ { TEXTURE_0385, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*10*/ { TEXTURE_063B, 64,  64,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*11*/ { TEXTURE_0C9A, 64,  64,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*12*/ { TEXTURE_063C, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*13*/ { TEXTURE_0385, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*14*/ { TEXTURE_0617, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*15*/ { TEXTURE_0618, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*16*/ { TEXTURE_0619, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*17*/ { TEXTURE_061A, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*18*/ { TEXTURE_061B, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*19*/ { TEXTURE_061C, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*20*/ { TEXTURE_061D, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*21*/ { TEXTURE_061E, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*22*/ { TEXTURE_061F, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*23*/ { TEXTURE_0620, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*24*/ { TEXTURE_0621, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*25*/ { TEXTURE_0622, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*26*/ { TEXTURE_0623, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*27*/ { TEXTURE_0624, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*28*/ { TEXTURE_0625, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*29*/ { TEXTURE_0626, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*30*/ { TEXTURE_0B4F, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*31*/ { TEXTURE_0B52, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*32*/ { TEXTURE_0B50, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*33*/ { TEXTURE_0B51, 56,  36,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*34*/ { TEXTURE_0858, 14,  14,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*35*/ { TEXTURE_084E, 11,  11,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/*36*/ { TEXTURE_08F4, 14,  14,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*37*/ { TEXTURE_060A, 32,  32,  5, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*38*/ { TEXTURE_0C9B, 64,  64,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*39*/ { TEXTURE_0112, 64,  64,  5, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/*40*/ { TEXTURE_0C9C, 32,  32,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/*41*/ { TEXTURE_0C9D, 64,  64,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/*42*/ { TEXTURE_0C9E, 32,  32,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*43*/ { TEXTURE_0C9F, 32,  32,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*44*/ { TEXTURE_0CA0, 64,  64,  0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+	/*45*/ { TEXTURE_0CA1, 64,  64,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*46*/ { TEXTURE_0CA2, 32,  32,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*47*/ { TEXTURE_0A9A, 64,  24,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/*48*/ { TEXTURE_0CA3, 32,  32,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_MIRROR, G_TX_MIRROR },
+	/*49*/ { TEXTURE_0B99, 32,  48,  0, G_IM_FMT_I,    G_IM_SIZ_8b,  G_TX_CLAMP,  G_TX_CLAMP  },
+	/*50*/ { TEXTURE_0CAF, 32,  32,  0, G_IM_FMT_IA,   G_IM_SIZ_8b,  G_TX_WRAP,   G_TX_WRAP   },
+	/*51*/ { TEXTURE_0DA0, 32,  32,  0, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*52*/ { TEXTURE_0DA1, 32,  32,  0, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*53*/ { TEXTURE_0DA2, 32,  32,  0, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*54*/ { TEXTURE_0DA3, 32,  32,  0, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_TX_CLAMP,  G_TX_CLAMP  },
+	/*55*/ { TEXTURE_0DA4, 4,   4,   0, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_TX_WRAP,   G_TX_WRAP   },
+};
+
+struct textureconfig g_TcRadarConfigs[] = {
+	/*0*/ { TEXTURE_003C, 64,  64,  1, G_IM_FMT_IA,   G_IM_SIZ_32b, G_TX_CLAMP,  G_TX_CLAMP  },
+};
