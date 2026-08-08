@@ -1,11 +1,11 @@
 #!/usr/bin/env pwsh
-# subtree wrapper driven by ../subtrees.toml (recursive: descends into any
-# nested subtrees.toml found under a subtree's own prefix).
+# subtree wrapper driven by ../subtrees.toml. Detects nested manifests
+# (subtrees.toml under a subtree's own prefix); use -Recurse to descend.
 # usage:
 #   tools/sync.ps1 list
 #   tools/sync.ps1 status
-#   tools/sync.ps1 pull [-Prefix <name>] [-All] [-NoRecurse]
-#   tools/sync.ps1 push -Prefix <name> [-Yes]
+#   tools/sync.ps1 pull  (-Prefix <name> | -All) [-Recurse]
+#   tools/sync.ps1 push  (-Prefix <name> | -All) [-Recurse] [-Yes]
 
 [CmdletBinding()]
 param(
@@ -16,7 +16,7 @@ param(
     [string]$Prefix,
     [switch]$All,
     [switch]$Yes,
-    [switch]$NoRecurse
+    [switch]$Recurse
 )
 
 $ErrorActionPreference = 'Stop'
@@ -158,21 +158,41 @@ function Cmd-Status {
     }
 }
 
-function Cmd-Pull {
-    Assert-CleanTree
-    if ($All) {
-        $rows = Get-AllSubtrees
+# Resolve the list of subtrees a command should operate on.
+# For push, pass -Reverse to get innermost-first ordering.
+function Resolve-TargetList {
+    param(
+        [switch]$AllFlag,
+        [string]$PrefixArg,
+        [switch]$RecurseFlag,
+        [switch]$Reverse
+    )
+    if ($AllFlag) {
+        if ($RecurseFlag) {
+            $list = @(Get-AllSubtrees)
+        } else {
+            $list = @(Get-AllSubtrees | Where-Object { $_.Depth -eq 0 })
+        }
     }
-    elseif ($Prefix) {
-        $entry = Get-SubtreeByName -Wanted $Prefix
-        $rows = @($entry)
-        if (-not $NoRecurse) {
-            $rows += Get-DescendantsOf -Entry $entry
+    elseif ($PrefixArg) {
+        $entry = Get-SubtreeByName -Wanted $PrefixArg
+        $list = @($entry)
+        if ($RecurseFlag) {
+            $list += Get-DescendantsOf -Entry $entry
         }
     }
     else {
         throw "specify -Prefix <name> or -All"
     }
+    if ($Reverse -and $list.Count -gt 1) {
+        [array]::Reverse($list)
+    }
+    return , $list
+}
+
+function Cmd-Pull {
+    Assert-CleanTree
+    $rows = Resolve-TargetList -AllFlag:$All -PrefixArg $Prefix -RecurseFlag:$Recurse
     foreach ($r in $rows) {
         Write-Host "==== pull $($r.FullPrefix) <- $($r.remote) $($r.branch) ====" -ForegroundColor Cyan
         Invoke-Git @('subtree', 'pull', "--prefix=$($r.FullPrefix)/", $r.remote, $r.branch, '--squash')
@@ -180,24 +200,42 @@ function Cmd-Pull {
 }
 
 function Cmd-Push {
-    if (-not $Prefix) { throw "specify -Prefix <name>" }
-    $r = Get-SubtreeByName -Wanted $Prefix
-    $descendants = Get-DescendantsOf -Entry $r
-    Write-Host "about to push umbrella changes for '$($r.FullPrefix)' upstream:" -ForegroundColor Yellow
-    Write-Host "  remote = $($r.remote)"
-    Write-Host "  branch = $($r.branch)"
-    if ($descendants.Count -gt 0) {
-        Write-Host ""
-        Write-Host "note: this prefix has nested subtrees; push them FIRST to keep their upstreams in sync:" -ForegroundColor Yellow
-        foreach ($d in $descendants) {
-            Write-Host ("    tools/sync.ps1 push -Prefix {0}" -f $d.FullPrefix)
+    # Reverse only matters when recursing: innermost-first ordering.
+    $rows = Resolve-TargetList -AllFlag:$All -PrefixArg $Prefix -RecurseFlag:$Recurse -Reverse:$Recurse
+
+    Write-Host "about to push the following umbrella changes upstream (in order):" -ForegroundColor Yellow
+    foreach ($r in $rows) {
+        Write-Host ("  {0,-40} -> {1} {2}" -f $r.FullPrefix, $r.remote, $r.branch)
+    }
+
+    if (-not $Recurse) {
+        $selected = @{}
+        foreach ($r in $rows) { $selected[$r.FullPrefix] = $true }
+        $skipped = [System.Collections.Generic.List[string]]::new()
+        foreach ($r in $rows) {
+            foreach ($d in Get-DescendantsOf -Entry $r) {
+                if (-not $selected.ContainsKey($d.FullPrefix)) {
+                    $skipped.Add($d.FullPrefix)
+                }
+            }
+        }
+        if ($skipped.Count -gt 0) {
+            Write-Host ""
+            Write-Host "note: nested subtrees NOT included in this push:" -ForegroundColor Yellow
+            foreach ($s in $skipped) { Write-Host "    $s" }
+            Write-Host "push them first (or re-run with -Recurse) to keep their upstreams in sync."
         }
     }
+
     if (-not $Yes) {
         $ans = Read-Host "type 'yes' to proceed"
         if ($ans -ne 'yes') { throw "aborted" }
     }
-    Invoke-Git @('subtree', 'push', "--prefix=$($r.FullPrefix)/", $r.remote, $r.branch)
+
+    foreach ($r in $rows) {
+        Write-Host "==== push $($r.FullPrefix) -> $($r.remote) $($r.branch) ====" -ForegroundColor Cyan
+        Invoke-Git @('subtree', 'push', "--prefix=$($r.FullPrefix)/", $r.remote, $r.branch)
+    }
 }
 
 switch ($Command) {

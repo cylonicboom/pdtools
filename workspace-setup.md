@@ -75,11 +75,10 @@ resolves paths relative to the repo root.
 ### `sync.ps1` usage
 
 ```powershell
-tools/sync.ps1 list                        # show manifest (prefix / branch / remote)
-tools/sync.ps1 status                      # show upstream HEAD (12-char) per subtree
-tools/sync.ps1 pull -Prefix <name>         # pull one upstream into the umbrella
-tools/sync.ps1 pull -All                   # pull every subtree in the manifest
-tools/sync.ps1 push -Prefix <name> [-Yes]  # push umbrella changes upstream (maintainer)
+tools/sync.ps1 list                                # show manifest (prefix / branch / remote)
+tools/sync.ps1 status                              # show upstream HEAD (12-char) per subtree
+tools/sync.ps1 pull  (-Prefix <name> | -All) [-Recurse]
+tools/sync.ps1 push  (-Prefix <name> | -All) [-Recurse] [-Yes]
 ```
 
 Notes:
@@ -91,14 +90,14 @@ Notes:
 - `pull` refuses to run if the working tree is dirty — commit or stash
   first.
 - `pull` always uses `--squash`.
-- `push` prompts for a `yes` confirmation; pass `-Yes` to skip it in
-  scripts.
+- `push` prints the full plan then prompts for a `yes` confirmation;
+  pass `-Yes` to skip the prompt in scripts.
 - `status` does a `git ls-remote` per subtree and needs credentials for
   the private remotes.
 
 Command defaults to `list` if none is given.
 
-### Nested subtrees (recursion)
+### Nested subtrees (`-Recurse`)
 
 Some subtrees are themselves parents of further subtrees — currently
 [docker-caroll/subtrees.toml](docker-caroll/subtrees.toml) declares
@@ -110,19 +109,24 @@ runs `git subtree` from the umbrella root against the full path (e.g.
 `--prefix=docker-caroll/pdtools/`), so recursion needs no special git
 setup.
 
-Recursion rules per command:
+By default `pull` and `push` operate only on the level you name —
+`-Recurse` opts in to walking nested manifests:
 
-| Command | Behavior |
-|---|---|
-| `list` / `status` | Always walks the full tree; nested entries are indented. |
-| `pull -All` | Walks the full tree; parents pulled before children. |
-| `pull -Prefix X` | Pulls X and all its descendants. Pass `-NoRecurse` to pull only X. |
-| `push -Prefix X` | Pushes only X. If X has descendants, prints a warning listing them — push each innermost prefix first, then work outward. |
+| Command | Without `-Recurse` | With `-Recurse` |
+|---|---|---|
+| `list` / `status` | Always walks the full tree; nested entries are indented. | (same) |
+| `pull -All` | Top-level entries only. | Full tree, parents pulled before children. |
+| `pull -Prefix X` | Just X. | X plus all its descendants. |
+| `push -All` | Top-level entries only. Warns about skipped nested prefixes. | Full tree, **innermost first** so each parent's upstream sees the fresh child snapshot. |
+| `push -Prefix X` | Just X. Warns if X has descendants. | X's descendants first (innermost), then X. |
 
-Push order matters: if you edit files under `docker-caroll/pdtools/`
-inside the umbrella and want them upstream, `push -Prefix docker-caroll/pdtools`
-first (delivers changes to the pdtools repo), then `push -Prefix docker-caroll`
-(delivers the resulting docker-caroll state to its repo).
+Ordering matters for push: if you edit files under
+`docker-caroll/pdtools/` inside the umbrella and want them upstream,
+running `push -Prefix docker-caroll -Recurse` pushes
+`docker-caroll/pdtools` to the pdtools repo first, then
+`docker-caroll` to its own repo (which now includes the same pdtools
+snapshot). Without `-Recurse` you get a warning listing what would be
+skipped.
 
 ### Raw git equivalents
 
