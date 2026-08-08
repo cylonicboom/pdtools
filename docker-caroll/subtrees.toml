@@ -1,0 +1,14 @@
+# docker-caroll subtree manifest
+# Source of truth for what remote + branch each nested subtree tracks.
+# All subtrees are added with --squash.
+#
+# Sync a subtree from upstream:
+#   git subtree pull --prefix=<prefix>/ <remote> <branch> --squash
+# Push local changes back upstream (rare):
+#   git subtree push --prefix=<prefix>/ <remote> <branch>
+
+[[subtree]]
+prefix = "pdtools"
+remote = "https://github.com/cylonicboom/pdtools"
+branch = "master"
+notes  = "Ryan's pdtools; ships bin/ scripts (pd-addr, pd-diff, pd-gfx, ...)"
