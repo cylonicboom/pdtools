@@ -1,3 +1,0 @@
-# costume
-# outfitalt
-# spawnintochrifheadnumeq

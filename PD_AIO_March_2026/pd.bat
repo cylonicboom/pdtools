@@ -1,1 +1,0 @@
-pd.exe --gexmoddir mod_gex --moddir mod_allinone --kakarikomoddir mod_kakariko --darknoonmoddir mod_dark_noon --goldfinger64moddir mod_goldfinger_64 
