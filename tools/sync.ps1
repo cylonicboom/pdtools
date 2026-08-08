@@ -1,9 +1,10 @@
 #!/usr/bin/env pwsh
-# subtree wrapper driven by ../subtrees.toml
+# subtree wrapper driven by ../subtrees.toml (recursive: descends into any
+# nested subtrees.toml found under a subtree's own prefix).
 # usage:
 #   tools/sync.ps1 list
 #   tools/sync.ps1 status
-#   tools/sync.ps1 pull [-Prefix <name>] [-All]
+#   tools/sync.ps1 pull [-Prefix <name>] [-All] [-NoRecurse]
 #   tools/sync.ps1 push -Prefix <name> [-Yes]
 
 [CmdletBinding()]
@@ -14,15 +15,16 @@ param(
 
     [string]$Prefix,
     [switch]$All,
-    [switch]$Yes
+    [switch]$Yes,
+    [switch]$NoRecurse
 )
 
 $ErrorActionPreference = 'Stop'
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$Manifest = Join-Path $RepoRoot 'subtrees.toml'
+$RootManifest = Join-Path $RepoRoot 'subtrees.toml'
 
-if (-not (Test-Path $Manifest)) {
-    throw "manifest not found: $Manifest"
+if (-not (Test-Path $RootManifest)) {
+    throw "manifest not found: $RootManifest"
 }
 
 # minimal TOML parser for our schema (array of [[subtree]] tables with string fields)
@@ -47,12 +49,63 @@ function Read-SubtreeManifest {
     return $entries
 }
 
-function Get-Subtree {
-    param([string]$WantPrefix)
-    $rows = Read-SubtreeManifest -Path $Manifest
-    $match = $rows | Where-Object { $_.prefix -eq $WantPrefix }
-    if (-not $match) { throw "no subtree '$WantPrefix' in $Manifest" }
-    return $match
+# Walk the manifest tree: for each entry in $ManifestPath, yield it augmented
+# with FullPrefix (composed path from repo root) and Depth, then descend into
+# any subtrees.toml under it.
+function Get-SubtreeTree {
+    param(
+        [string]$ManifestPath,
+        [string]$ParentPrefix = '',
+        [int]$Depth = 0
+    )
+    $out = [System.Collections.Generic.List[hashtable]]::new()
+    if (-not (Test-Path $ManifestPath)) { return $out }
+    foreach ($r in Read-SubtreeManifest -Path $ManifestPath) {
+        $full = if ($ParentPrefix) { "$ParentPrefix/$($r.prefix)" } else { $r.prefix }
+        $entry = @{
+            prefix     = $r.prefix
+            remote     = $r.remote
+            branch     = $r.branch
+            notes      = $r.notes
+            FullPrefix = $full
+            Depth      = $Depth
+        }
+        $out.Add($entry)
+        $childManifest = Join-Path $RepoRoot (Join-Path $full 'subtrees.toml')
+        if (Test-Path $childManifest) {
+            foreach ($c in Get-SubtreeTree -ManifestPath $childManifest -ParentPrefix $full -Depth ($Depth + 1)) {
+                $out.Add($c)
+            }
+        }
+    }
+    return $out
+}
+
+function Get-AllSubtrees {
+    return Get-SubtreeTree -ManifestPath $RootManifest
+}
+
+function Get-SubtreeByName {
+    param([string]$Wanted)
+    $trim = $Wanted.TrimEnd('/')
+    $all = Get-AllSubtrees
+    $exact = @($all | Where-Object { $_.FullPrefix -eq $trim })
+    if ($exact.Count -eq 1) { return $exact[0] }
+    $bare = @($all | Where-Object { $_.prefix -eq $trim })
+    if ($bare.Count -eq 1) { return $bare[0] }
+    if ($bare.Count -gt 1) {
+        $names = ($bare | ForEach-Object { $_.FullPrefix }) -join ', '
+        throw "prefix '$Wanted' is ambiguous; matches: $names"
+    }
+    throw "no subtree '$Wanted' in manifest tree"
+}
+
+function Get-DescendantsOf {
+    param([hashtable]$Entry)
+    $root = $Entry.FullPrefix
+    return @(Get-AllSubtrees | Where-Object {
+        $_.FullPrefix -ne $root -and $_.FullPrefix.StartsWith("$root/")
+    })
 }
 
 function Invoke-Git {
@@ -84,53 +137,67 @@ function Assert-CleanTree {
 }
 
 function Cmd-List {
-    $rows = Read-SubtreeManifest -Path $Manifest
-    "{0,-28} {1,-20} {2}" -f 'prefix', 'branch', 'remote' | Write-Host
-    "{0,-28} {1,-20} {2}" -f ('-' * 28), ('-' * 20), ('-' * 40) | Write-Host
+    $rows = Get-AllSubtrees
+    "{0,-40} {1,-20} {2}" -f 'prefix (nested indented)', 'branch', 'remote' | Write-Host
+    "{0,-40} {1,-20} {2}" -f ('-' * 40), ('-' * 20), ('-' * 40) | Write-Host
     foreach ($r in $rows) {
-        "{0,-28} {1,-20} {2}" -f $r.prefix, $r.branch, $r.remote | Write-Host
+        $p = (('  ' * $r.Depth) + $r.FullPrefix).PadRight(40)
+        "{0} {1,-20} {2}" -f $p, $r.branch, $r.remote | Write-Host
     }
 }
 
 function Cmd-Status {
-    $rows = Read-SubtreeManifest -Path $Manifest
-    "{0,-28} {1,-20} {2}" -f 'prefix', 'branch', 'upstream HEAD' | Write-Host
-    "{0,-28} {1,-20} {2}" -f ('-' * 28), ('-' * 20), ('-' * 40) | Write-Host
+    $rows = Get-AllSubtrees
+    "{0,-40} {1,-20} {2}" -f 'prefix', 'branch', 'upstream HEAD' | Write-Host
+    "{0,-40} {1,-20} {2}" -f ('-' * 40), ('-' * 20), ('-' * 40) | Write-Host
     foreach ($r in $rows) {
         $head = (& git ls-remote --heads $r.remote $r.branch 2>$null | Select-Object -First 1)
         if ($head) { $head = ($head -split '\s+')[0].Substring(0, 12) } else { $head = '(unreachable)' }
-        "{0,-28} {1,-20} {2}" -f $r.prefix, $r.branch, $head | Write-Host
+        $p = (('  ' * $r.Depth) + $r.FullPrefix).PadRight(40)
+        "{0} {1,-20} {2}" -f $p, $r.branch, $head | Write-Host
     }
 }
 
 function Cmd-Pull {
     Assert-CleanTree
     if ($All) {
-        $rows = Read-SubtreeManifest -Path $Manifest
+        $rows = Get-AllSubtrees
     }
     elseif ($Prefix) {
-        $rows = @( Get-Subtree -WantPrefix $Prefix )
+        $entry = Get-SubtreeByName -Wanted $Prefix
+        $rows = @($entry)
+        if (-not $NoRecurse) {
+            $rows += Get-DescendantsOf -Entry $entry
+        }
     }
     else {
         throw "specify -Prefix <name> or -All"
     }
     foreach ($r in $rows) {
-        Write-Host "==== pull $($r.prefix) <- $($r.remote) $($r.branch) ====" -ForegroundColor Cyan
-        Invoke-Git @('subtree', 'pull', "--prefix=$($r.prefix)/", $r.remote, $r.branch, '--squash')
+        Write-Host "==== pull $($r.FullPrefix) <- $($r.remote) $($r.branch) ====" -ForegroundColor Cyan
+        Invoke-Git @('subtree', 'pull', "--prefix=$($r.FullPrefix)/", $r.remote, $r.branch, '--squash')
     }
 }
 
 function Cmd-Push {
     if (-not $Prefix) { throw "specify -Prefix <name>" }
-    $r = Get-Subtree -WantPrefix $Prefix
-    Write-Host "about to push umbrella changes for '$Prefix' upstream:" -ForegroundColor Yellow
+    $r = Get-SubtreeByName -Wanted $Prefix
+    $descendants = Get-DescendantsOf -Entry $r
+    Write-Host "about to push umbrella changes for '$($r.FullPrefix)' upstream:" -ForegroundColor Yellow
     Write-Host "  remote = $($r.remote)"
     Write-Host "  branch = $($r.branch)"
+    if ($descendants.Count -gt 0) {
+        Write-Host ""
+        Write-Host "note: this prefix has nested subtrees; push them FIRST to keep their upstreams in sync:" -ForegroundColor Yellow
+        foreach ($d in $descendants) {
+            Write-Host ("    tools/sync.ps1 push -Prefix {0}" -f $d.FullPrefix)
+        }
+    }
     if (-not $Yes) {
         $ans = Read-Host "type 'yes' to proceed"
         if ($ans -ne 'yes') { throw "aborted" }
     }
-    Invoke-Git @('subtree', 'push', "--prefix=$($r.prefix)/", $r.remote, $r.branch)
+    Invoke-Git @('subtree', 'push', "--prefix=$($r.FullPrefix)/", $r.remote, $r.branch)
 }
 
 switch ($Command) {

@@ -1,0 +1,159 @@
+# pd-fojo-v.4 workspace setup — umbrella superrepo
+
+Chronicle of the work that produced `pd-fojo-v.4-share/`, an umbrella
+superrepo that packages this multi-root workspace into a single clone
+for collaborators.
+
+## Goal
+
+Give one artifact to other developers: `git clone <umbrella>` should be
+sufficient for them to build, run, and mod the port. Owner of the
+umbrella (single maintainer) handles subtree updates.
+
+## Layout
+
+Inside the umbrella:
+
+```
+pd-fojo-v.4-share/
+├── .gitignore
+├── README.md
+├── subtrees.toml                     ← manifest: remote+branch per subtree
+├── pd-fojo-v.4.0-basedir/            ← subtree (private)
+├── pd-fojo/                          ← subtree
+├── pd-fojo-n64/                      ← subtree
+├── docker-caroll/                    ← subtree (private)
+├── PD_AIO_March_2026/                ← plain files, isolated commit
+├── mod-character-provenance.md       ← copied from workspace root
+├── pd-texture-work-notes.md          ← copied from workspace root
+└── pd-fojo-v.4.code-workspace        ← copied from workspace root
+```
+
+## Subtree manifest (`subtrees.toml`)
+
+Canonical remote + branch for each imported subtree.
+
+| Prefix | Remote | Branch |
+|---|---|---|
+| `pd-fojo-v.4.0-basedir/` | `https://github.com/cylonicboom/pd-friends-of-joanna-basedir-private` | `pd-fojo-v.4.0` |
+| `pd-fojo/` | `https://github.com/cylonicboom/pd-friends-of-joanna` | `fojo` |
+| `pd-fojo-n64/` | `https://github.com/cylonicboom/pd-friends-of-joanna` | `fojo-ailists` |
+| `docker-caroll/` | `https://github.com/cylonicboom/docker-caroll-private.git` | `friends-of-joanna` |
+
+All four added with `--squash`.
+
+## Deliberately excluded
+
+| Item | Reason |
+|---|---|
+| `basedir/` | Legacy short-name working copy, superseded by `pd-fojo-v.4.0-basedir/`. Ignored via `.gitignore`. |
+| `pd-modloader/` | Kept as sibling checkout outside the umbrella. |
+| `.vscode/` | Blocked by the user's global `~/.gitignore` (line 13). If wanted later: `git add -f .vscode/settings.json`. |
+| `*.z64`, `*.pak`, `*.eeprom` | Not ours to redistribute. Collaborators must supply their own ROMs. |
+
+## Access model
+
+Subtrees are flattened at import — the umbrella contains actual file
+contents, not pointers to source repos.
+
+| Task | Who | Where |
+|---|---|---|
+| Read/edit code | anyone with umbrella access | umbrella clone |
+| Pull upstream updates into umbrella | maintainer only | umbrella + creds for source repos |
+| Push umbrella changes back upstream (optional) | maintainer only | umbrella + creds for source repos |
+| Ordinary commits/PRs against umbrella | anyone with umbrella access | umbrella clone |
+
+Collaborators need **zero** credentials for the four upstream remotes.
+
+## Ongoing subtree maintenance
+
+Prefer the [tools/sync.ps1](tools/sync.ps1) wrapper, which reads
+[subtrees.toml](subtrees.toml) so you never have to type remote URLs or
+branch names by hand. Run it from anywhere inside the umbrella; it
+resolves paths relative to the repo root.
+
+### `sync.ps1` usage
+
+```powershell
+tools/sync.ps1 list                        # show manifest (prefix / branch / remote)
+tools/sync.ps1 status                      # show upstream HEAD (12-char) per subtree
+tools/sync.ps1 pull -Prefix <name>         # pull one upstream into the umbrella
+tools/sync.ps1 pull -All                   # pull every subtree in the manifest
+tools/sync.ps1 push -Prefix <name> [-Yes]  # push umbrella changes upstream (maintainer)
+```
+
+Notes:
+
+- `<name>` is the bare `prefix` from `subtrees.toml` (e.g. `pd-fojo`,
+  not `pd-fojo/`). For nested subtrees you may also pass the composed
+  path (e.g. `docker-caroll/pdtools`); the bare name works too as long
+  as it's unambiguous.
+- `pull` refuses to run if the working tree is dirty — commit or stash
+  first.
+- `pull` always uses `--squash`.
+- `push` prompts for a `yes` confirmation; pass `-Yes` to skip it in
+  scripts.
+- `status` does a `git ls-remote` per subtree and needs credentials for
+  the private remotes.
+
+Command defaults to `list` if none is given.
+
+### Nested subtrees (recursion)
+
+Some subtrees are themselves parents of further subtrees — currently
+[docker-caroll/subtrees.toml](docker-caroll/subtrees.toml) declares
+`pdtools`, flattened at `docker-caroll/pdtools/` in the umbrella.
+
+`sync.ps1` detects nested manifests automatically by looking for a
+`subtrees.toml` inside each subtree's prefix. It composes paths and
+runs `git subtree` from the umbrella root against the full path (e.g.
+`--prefix=docker-caroll/pdtools/`), so recursion needs no special git
+setup.
+
+Recursion rules per command:
+
+| Command | Behavior |
+|---|---|
+| `list` / `status` | Always walks the full tree; nested entries are indented. |
+| `pull -All` | Walks the full tree; parents pulled before children. |
+| `pull -Prefix X` | Pulls X and all its descendants. Pass `-NoRecurse` to pull only X. |
+| `push -Prefix X` | Pushes only X. If X has descendants, prints a warning listing them — push each innermost prefix first, then work outward. |
+
+Push order matters: if you edit files under `docker-caroll/pdtools/`
+inside the umbrella and want them upstream, `push -Prefix docker-caroll/pdtools`
+first (delivers changes to the pdtools repo), then `push -Prefix docker-caroll`
+(delivers the resulting docker-caroll state to its repo).
+
+### Raw git equivalents
+
+If you'd rather drive git directly (or `sync.ps1` isn't available):
+
+```sh
+# pull an upstream component into the umbrella
+git subtree pull --prefix=<prefix>/ <remote> <branch> --squash
+
+# push umbrella changes back to a component's upstream (rare; owner only)
+git subtree push --prefix=<prefix>/ <remote> <branch>
+```
+
+Values for `<prefix>/<remote>/<branch>` live in `subtrees.toml`.
+
+## History
+
+Umbrella commits, oldest → newest:
+
+```
+7fc6da7 Initial commit: README, gitignore, subtree manifest
+e516e8b Squashed 'pd-fojo-v.4.0-basedir/' content from commit 5380c64
+e0560af Merge commit '…' as 'pd-fojo-v.4.0-basedir'
+2b24e4a Squashed 'pd-fojo/' content from commit e2944db6c
+d9c2d44 Merge commit '…' as 'pd-fojo'
+f928f51 Squashed 'pd-fojo-n64/' content from commit e778d0ef4
+90c44df Merge commit '…' as 'pd-fojo-n64'
+a0708dd Squashed 'docker-caroll/' content from commit eac1580cc
+a60d66f Merge commit '…' as 'docker-caroll'        ← includes catherine→catherine rename
+8c9a183 Add PD_AIO_March_2026 reference distribution
+7bcb862 Add VS Code workspace file, editor settings, and workspace notes
+```
+
+10,785 files tracked at HEAD.
