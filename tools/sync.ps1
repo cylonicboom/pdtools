@@ -6,11 +6,12 @@
 #   tools/sync.ps1 status
 #   tools/sync.ps1 pull  (-Prefix <name> | -All) [-Recurse]
 #   tools/sync.ps1 push  (-Prefix <name> | -All) [-Recurse] [-Yes]
+#   tools/sync.ps1 adopt  -Prefix <name>              [-Yes]
 
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('list', 'status', 'pull', 'push')]
+    [ValidateSet('list', 'status', 'pull', 'push', 'adopt')]
     [string]$Command = 'list',
 
     [string]$Prefix,
@@ -136,6 +137,36 @@ function Assert-CleanTree {
     }
 }
 
+# True iff the umbrella has a `git-subtree-dir: <prefix>` marker somewhere
+# in history (i.e. the prefix was properly `git subtree add`-ed). Nested
+# prefixes that arrived as part of a parent's squash won't have one.
+function Test-SubtreeAdopted {
+    param([string]$FullPrefix)
+    Push-Location $RepoRoot
+    try {
+        $found = & git log --all --fixed-strings --grep="git-subtree-dir: $FullPrefix" --format=%H -1 2>$null
+        return -not [string]::IsNullOrWhiteSpace($found)
+    }
+    finally {
+        Pop-Location
+    }
+}
+
+# Skip entries lacking a subtree marker, printing a hint pointing at `adopt`.
+function Select-AdoptedRows {
+    param([array]$Rows, [string]$Verb)
+    $out = @()
+    foreach ($r in $Rows) {
+        if (-not (Test-SubtreeAdopted -FullPrefix $r.FullPrefix)) {
+            Write-Host ("skipping {0} ({1}): never subtree-added into the umbrella." -f $r.FullPrefix, $Verb) -ForegroundColor Yellow
+            Write-Host ("  run once: tools/sync.ps1 adopt -Prefix {0}" -f $r.FullPrefix)
+            continue
+        }
+        $out += $r
+    }
+    return , $out
+}
+
 function Cmd-List {
     $rows = Get-AllSubtrees
     "{0,-40} {1,-20} {2}" -f 'prefix (nested indented)', 'branch', 'remote' | Write-Host
@@ -193,6 +224,7 @@ function Resolve-TargetList {
 function Cmd-Pull {
     Assert-CleanTree
     $rows = Resolve-TargetList -AllFlag:$All -PrefixArg $Prefix -RecurseFlag:$Recurse
+    $rows = Select-AdoptedRows -Rows $rows -Verb 'pull'
     foreach ($r in $rows) {
         Write-Host "==== pull $($r.FullPrefix) <- $($r.remote) $($r.branch) ====" -ForegroundColor Cyan
         Invoke-Git @('subtree', 'pull', "--prefix=$($r.FullPrefix)/", $r.remote, $r.branch, '--squash')
@@ -202,6 +234,11 @@ function Cmd-Pull {
 function Cmd-Push {
     # Reverse only matters when recursing: innermost-first ordering.
     $rows = Resolve-TargetList -AllFlag:$All -PrefixArg $Prefix -RecurseFlag:$Recurse -Reverse:$Recurse
+    $rows = Select-AdoptedRows -Rows $rows -Verb 'push'
+    if ($rows.Count -eq 0) {
+        Write-Host "nothing to push after filtering un-adopted prefixes." -ForegroundColor Yellow
+        return
+    }
 
     Write-Host "about to push the following umbrella changes upstream (in order):" -ForegroundColor Yellow
     foreach ($r in $rows) {
@@ -238,9 +275,40 @@ function Cmd-Push {
     }
 }
 
+# One-time bootstrap so a nested prefix (that arrived only as file content
+# inside a parent squash) becomes a first-class umbrella subtree with real
+# markers. Rewrites 3 commits and may fast-forward the content to upstream HEAD.
+function Cmd-Adopt {
+    if (-not $Prefix) { throw "specify -Prefix <name>" }
+    Assert-CleanTree
+    $r = Get-SubtreeByName -Wanted $Prefix
+    if (Test-SubtreeAdopted -FullPrefix $r.FullPrefix) {
+        Write-Host "'$($r.FullPrefix)' already has a subtree marker; nothing to adopt." -ForegroundColor Green
+        return
+    }
+    Write-Host "about to ADOPT '$($r.FullPrefix)' as a first-class umbrella subtree:" -ForegroundColor Yellow
+    Write-Host "  1. git rm -r $($r.FullPrefix)   (+ commit)"
+    Write-Host "  2. git subtree add --prefix=$($r.FullPrefix)/ $($r.remote) $($r.branch) --squash"
+    Write-Host "  remote = $($r.remote)"
+    Write-Host "  branch = $($r.branch)"
+    Write-Host "this creates ~3 new commits and may update the content to upstream HEAD."
+    if (-not $Yes) {
+        $ans = Read-Host "type 'yes' to proceed"
+        if ($ans -ne 'yes') { throw "aborted" }
+    }
+    $existing = Join-Path $RepoRoot $r.FullPrefix
+    if (Test-Path $existing) {
+        Invoke-Git @('rm', '-r', '--', $r.FullPrefix)
+        Invoke-Git @('commit', '-m', "sync: remove $($r.FullPrefix) to adopt as umbrella subtree")
+    }
+    Invoke-Git @('subtree', 'add', "--prefix=$($r.FullPrefix)/", $r.remote, $r.branch, '--squash')
+    Write-Host "adopted; you can now run 'tools/sync.ps1 pull -Prefix $($r.FullPrefix)'." -ForegroundColor Green
+}
+
 switch ($Command) {
     'list'   { Cmd-List }
     'status' { Cmd-Status }
     'pull'   { Cmd-Pull }
     'push'   { Cmd-Push }
+    'adopt'  { Cmd-Adopt }
 }

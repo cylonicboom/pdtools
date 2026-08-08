@@ -79,6 +79,7 @@ tools/sync.ps1 list                                # show manifest (prefix / bra
 tools/sync.ps1 status                              # show upstream HEAD (12-char) per subtree
 tools/sync.ps1 pull  (-Prefix <name> | -All) [-Recurse]
 tools/sync.ps1 push  (-Prefix <name> | -All) [-Recurse] [-Yes]
+tools/sync.ps1 adopt  -Prefix <name>              [-Yes]
 ```
 
 Notes:
@@ -127,6 +128,38 @@ running `push -Prefix docker-caroll -Recurse` pushes
 `docker-caroll` to its own repo (which now includes the same pdtools
 snapshot). Without `-Recurse` you get a warning listing what would be
 skipped.
+
+### Adopting a nested subtree (one-time)
+
+`git subtree` tracks each managed prefix by a `git-subtree-dir: <prefix>`
+footer it writes into every squash/merge commit. When a nested subtree
+arrives as *file content* inside a parent's squash (as `docker-caroll/pdtools`
+does — it was subtree-added inside `docker-caroll`, not into the umbrella
+directly), the umbrella has no such marker for the nested path, and
+`git subtree pull` refuses with:
+
+```
+fatal: can't squash-merge: 'docker-caroll/pdtools' was never added.
+```
+
+`sync.ps1 pull` and `push` detect this and skip the offending entry with:
+
+```
+skipping docker-caroll/pdtools (pull): never subtree-added into the umbrella.
+  run once: tools/sync.ps1 adopt -Prefix docker-caroll/pdtools
+```
+
+`adopt` is the one-time bootstrap. It:
+
+1. `git rm -r <full-prefix>` and commits the removal.
+2. `git subtree add --prefix=<full-prefix>/ <remote> <branch> --squash`,
+   which creates the squash+merge commits carrying the proper marker.
+
+Effect: ~3 new commits on the umbrella and (typically) a fast-forward of
+the nested content to the upstream HEAD. After that, `sync.ps1 pull -Recurse`
+and `push -Recurse` treat the nested prefix like any other subtree.
+
+Requires a clean working tree; prompts for `yes` unless `-Yes` is passed.
 
 ### Raw git equivalents
 
